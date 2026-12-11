@@ -1,0 +1,63 @@
+{
+  "name": "workledger-desktop",
+  "productName": "WorkLedger",
+  "version": "1.7.8",
+  "description": "WorkLedger 工作台账（Windows 桌面版）",
+  "main": "main.js",
+  "private": true,
+  "author": "WorkLedger",
+  "license": "UNLICENSED",
+  "scripts": {
+    "prepack": "node prepack.js",
+    "start": "npm run prepack && electron .",
+    "dist": "npm run prepack && electron-builder --win portable",
+    "dist:portable": "npm run prepack && electron-builder --win portable",
+    "dist:installer": "npm run prepack && electron-builder --win nsis"
+  },
+  "devDependencies": {
+    "electron": "^38.0.0",
+    "electron-builder": "^26.0.0"
+  },
+  "build": {
+    "appId": "com.workledger.desktop",
+    "productName": "WorkLedger",
+    "directories": {
+      "output": "dist",
+      "buildResources": "build"
+    },
+    "files": [
+      "main.js",
+      "server.js",
+      "package.json",
+      "backup/**/*",
+      "app/**/*",
+      "build/icon.ico"
+    ],
+    "win": {
+      "target": [
+        {
+          "target": "portable",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "icon": "build/icon.ico"
+    },
+    "portable": {
+      "artifactName": "WorkLedger-Portable-${version}.${ext}",
+      "requestExecutionLevel": "user"
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "WorkLedger 工作台账",
+      "artifactName": "WorkLedger-Setup-${version}.${ext}",
+      "deleteAppDataOnUninstall": false,
+      "runAfterFinish": true
+    }
+  }
+}

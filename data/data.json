@@ -1,0 +1,36 @@
+{
+  "version": 9,
+  "createdAt": "2026-01-01T00:00:00.000Z",
+  "updatedAt": "2026-01-01T00:00:00.000Z",
+  "settings": {
+    "hoursPerDay": 8,
+    "defaultReporter": "",
+    "defaultOwner": "",
+    "workTime": {
+      "amStart": "08:30",
+      "amEnd": "11:30",
+      "pmStart": "13:00",
+      "pmEnd": "17:30"
+    },
+    "calendar": {
+      "holidays": [],
+      "workdays": []
+    },
+    "managedYears": [
+      2025,
+      2026,
+      2027,
+      2028,
+      2029,
+      2030
+    ]
+  },
+  "people": [],
+  "projects": [],
+  "requirements": [],
+  "worklogs": [],
+  "issues": [],
+  "releases": [],
+  "noteFolders": [],
+  "notes": []
+}
