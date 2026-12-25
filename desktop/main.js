@@ -314,6 +314,12 @@ async function openPath(dir) {
   return err || '';
 }
 
+async function openUrl(url) {
+  const u = String(url || '').trim();
+  if (!/^https?:\/\//i.test(u)) return '只支持 http / https 链接';
+  try { await shell.openExternal(u); return ''; } catch (e) { return (e && e.message) || '打开失败'; }
+}
+
 async function createWindow() {
   const dataDir = resolveDataDir(appRootDir());
   ensureDir(dataDir);
@@ -342,7 +348,8 @@ async function createWindow() {
     onPickRoot: pickReleaseRoot,
     onPickSources: pickSources,
     onSaveFile: saveFileAs,
-    onOpenPath: openPath
+    onOpenPath: openPath,
+    onOpenUrl: openUrl
   });
 
   if (backup) {

@@ -1,7 +1,7 @@
 from PIL import Image, ImageDraw, ImageFont
 import os
 
-base = r"E:\工作计划\计划管理\WorkLedger\desktop\build"
+base = os.path.dirname(os.path.abspath(__file__))
 os.makedirs(base, exist_ok=True)
 sizes = [256, 128, 64, 48, 32, 24, 16]
 img = Image.new("RGBA", (256, 256), (0, 0, 0, 0))

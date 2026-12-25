@@ -120,7 +120,14 @@
     more: '<circle cx="5" cy="12" r="1.4"/><circle cx="12" cy="12" r="1.4"/><circle cx="19" cy="12" r="1.4"/>',
     image: '<rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="8.5" cy="9" r="1.6"/><path d="m4 17 5-5 4 4 3-3 4 4"/>',
     eye: '<path d="M2.5 12s3.5-6 9.5-6 9.5 6 9.5 6-3.5 6-9.5 6-9.5-6-9.5-6z"/><circle cx="12" cy="12" r="2.6"/>',
-    play: '<path d="M8 5v14l11-7z"/>'
+    play: '<path d="M8 5v14l11-7z"/>',
+    globe: '<circle cx="12" cy="12" r="9"/><path d="M3.2 9h17.6M3.2 15h17.6"/><path d="M12 3c2.6 2.4 4 5.6 4 9s-1.4 6.6-4 9c-2.6-2.4-4-5.6-4-9s1.4-6.6 4-9z"/>',
+    lock: '<rect x="4.5" y="10.5" width="15" height="10.5" rx="2.4"/><path d="M8 10.5V7.8a4 4 0 0 1 8 0v2.7"/><path d="M12 15v2.5"/>',
+    shield: '<path d="M12 3l7.5 3v5.6c0 4.6-3.1 7.9-7.5 9.4-4.4-1.5-7.5-4.8-7.5-9.4V6z"/><path d="m8.8 12 2.3 2.3 4.1-4.4"/>',
+    key: '<circle cx="8" cy="10" r="4.2"/><path d="m11 13 8.5 8.5"/><path d="m16 18 2-2"/><path d="m18.5 20.5 2-2"/>',
+    hash: '<path d="M5 9h14M4 15h14M10 3 8 21M16 3l-2 18"/>',
+    code: '<path d="m9 8-4 4 4 4"/><path d="m15 8 4 4-4 4"/>',
+    swap: '<path d="M4 8h13l-3.5-3.5"/><path d="M20 16H7l3.5 3.5"/>'
   };
   function icon(name, size) {
     return '<svg viewBox="0 0 24 24" width="' + (size || 18) + '" height="' + (size || 18) + '" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">' + (ICONS[name] || '') + '</svg>';
@@ -643,6 +650,7 @@
     calendar: { t: '日期看板', d: '按月 / 按周查看计划排班与实际投入，支持复制日报与周报' },
     stats: { t: '统计分析', d: '按月 / 按年查看完成情况、工作量投入与实际工时' },
     export: { t: '数据导出', d: '按条件导出需求清单、工时日报、工作量统计与部门例会周报' },
+    tools: { t: '常用工具', d: '常用网站卡片（点开即用默认浏览器访问）与离线运维、密码学小工具' },
     settings: { t: '设置', d: '数据存储位置与运行环境' }
   };
   var ui = {
@@ -670,6 +678,7 @@
   function goto(page) {
     if (!PAGES[page]) page = 'home';
     if (ui.page === 'notes' && page !== 'notes') notesCommitDraft(true);
+    if (page !== 'tools' && window.Tools && Tools.reset) Tools.reset();
     destroyPickers(document.body);
     ui.page = page;
     try { if (location.hash !== '#' + page) history.replaceState(null, '', '#' + page); } catch (e) { }
@@ -694,6 +703,7 @@
     else if (ui.page === 'calendar') renderCalendar();
     else if (ui.page === 'stats') renderStats();
     else if (ui.page === 'export') renderExport();
+    else if (ui.page === 'tools') renderTools();
     else if (ui.page === 'settings') renderSettings();
   }
   function renderAll() {
@@ -5161,6 +5171,13 @@
       (p.errors.length ? '<div class="cp-err">未识别：' + p.errors.map(esc).join('；') + '</div>' : '');
   }
 
+  /* ---------------- 常用工具 ---------------- */
+  function renderTools() {
+    var host = $('#page-tools');
+    if (window.Tools) Tools.render(host);
+    else host.innerHTML = '<div class="card"><div class="card-body hint">工具模块未加载</div></div>';
+  }
+
   function renderSettings() {
     var s = Store.S;
     var native = !!s.native;
@@ -5762,8 +5779,10 @@
 
   /* ---------------- 弹窗基础 ---------------- */
   var modalOpen = false;
+  var modalSeq = 0;
   function showModal(opts) {
     activeUpload = null;
+    modalSeq++;
     var root = $('#modalRoot');
     destroyPickers(root);
     root.innerHTML = '';
@@ -5786,9 +5805,11 @@
     destroyPickers($('#modalRoot'));
     $('#modalMask').classList.remove('open');
     var m = $('#modalRoot .modal');
+    var mySeq = modalSeq;
     if (m) {
       m.classList.remove('open');
       setTimeout(function () {
+        if (modalSeq !== mySeq) return;
         if (!$('#modalRoot .modal.open')) $('#modalRoot').innerHTML = '';
       }, 200);
     }
@@ -7696,6 +7717,34 @@
     icon: icon,
     esc: esc,
     rerenderExport: function () { renderExport(); }
+  };
+
+  /* 常用工具模块桥接 */
+  window.WLUI = {
+    icon: icon,
+    esc: esc,
+    toast: toast,
+    showModal: showModal,
+    closeModal: closeModal,
+    $: $,
+    $$: $$,
+    data: function () { return Store.S.data; },
+    save: function () { try { Store.scheduleSave(); } catch (e) { } },
+    uid: function (p) { return (Store.uid ? Store.uid(p) : p + Date.now().toString(36)); },
+    confirm: function (msg, okText) {
+      return new Promise(function (resolve) {
+        var wrap = showModal({
+          title: '请确认',
+          sub: esc(msg),
+          body: '<div class="hint" style="padding:2px 0 6px">' + esc(msg) + '</div>',
+          foot: '<button class="btn" data-close="1">取消</button><button class="btn danger" id="wlConfirmOk">' + esc(okText || '确定') + '</button>'
+        });
+        var ok = wrap.querySelector('#wlConfirmOk');
+        if (ok) ok.onclick = function () { closeModal(); resolve(true); };
+        var cancel = wrap.querySelector('[data-close="1"]');
+        if (cancel) cancel.addEventListener('click', function () { resolve(false); });
+      });
+    }
   };
 
   function boot() {

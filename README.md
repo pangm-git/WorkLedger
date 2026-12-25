@@ -38,6 +38,22 @@
 
 ![维护需求详情](docs/screenshots/07-maintenance.png)
 
+**常用工具 · 常用网站**：把常用系统存成卡片，点一下用默认浏览器打开；按住左侧把手可拖动排序，卡片可加备注（账号 / 密码 / 联系人），备注支持查看与一键复制。
+
+![常用工具 · 常用网站](docs/screenshots/08-tools-sites.png)
+
+**常用工具 · 离线小工具**：运维与密码学小工具按 8 类归组（网络调试、证书与密钥、密钥与密码、对称加解密、摘要与校验、编码与文本、进制与位运算、速查表），点开卡片就在原页面切换，不弹窗；下图为列表上半部分。
+
+![常用工具 · 工具页](docs/screenshots/09-tools-grid.png)
+
+**HTTP / HTTPS 请求**：合并为一个工具，请求头自由填写并可自动生成签名写入；请求可保存到本地，下次选中直接载入，像 Postman 一样。
+
+![HTTP / HTTPS 请求](docs/screenshots/10-tools-http.png)
+
+**密钥与密码**：DES / 3DES / AES / SM4 对称密钥、RSA / SM2 密钥对、随机密码生成。
+
+![密钥与密码](docs/screenshots/11-tools-keys.png)
+
 ## 功能
 
 - **工作台**：今日重点、待评估与逾期提示、正在做什么、当日工时、最近动态。
@@ -51,6 +67,10 @@
 - **数据导出**：需求清单、工作量统计、工时日报、工作周报（Excel / CSV）。
 - **个人笔记**：Markdown 笔记 + 无限层目录树，本地保存。
 - **版本发布**：记录每个项目每次发布的版本、日期与文件替换 / 追加结果。
+- **常用工具**（位于「设置」上方）：分「网站」「工具」两个 tab。
+  - **常用网站**：把常用系统存成卡片，点击用默认浏览器打开；支持拖动排序；新增后可为卡片加备注（账号 / 密码 / 联系人等），备注可查看、复制、编辑。
+  - **工具**：离线运维与密码学小工具，点卡片直接在页面内切换，不弹窗。分 8 类：网络调试（TCP/IP 请求、HTTP / HTTPS 请求）、证书与密钥（X.509 / SM2 证书格式解析、证书链校验、公钥加密私钥解密、私钥签名公钥验签）、密钥与密码（DES / 3DES / AES / SM4 对称密钥、RSA / SM2 密钥对、随机密码）、对称加解密（SM4 / DES / 3DES / BC 密码算法）、摘要与校验（MD5 编码、文件 MD5、文件 Hash 值）、编码与文本（Base64、JSON / XML 格式化、文本对比）、进制与位运算（十 / 十六 / 二进制互转、异或）、速查表（HTTP 状态码、ASCII 码表）。
+  - **HTTP / HTTPS 请求**合并为一个工具：可请求 HTTPS 并校验 SSL 证书，请求头可自由编辑并支持自动生成签名（MD5 / MD5 加盐 / HMAC-SHA256 / RSA / SM2 私钥签名）写入指定请求头；请求可保存到本地，下次直接选中载入（类似 Postman）。桌面版走本地 `/api/tool/http` 代理，不受浏览器跨域限制。
 - **可选云端备份**（仅桌面版）：按频率把 `data` 目录打包上传到百度网盘，打开 / 关闭时自动补同步。
 
 ## 目录结构
@@ -64,15 +84,16 @@ WorkLedger/
 │  ├─ store.js           # 数据层：读写 data.json、自动保存、附件、备份接口
 │  ├─ weekly.js          # 工作周报：生成口径、页面内编辑、Excel 导出
 │  ├─ notes.js           # 个人笔记：Markdown 渲染与目录树
-│  └─ release.js         # 版本发布：文件替换/追加
-├─ vendor/               # 离线第三方库（ExcelJS / marked / DOMPurify / flatpickr）
+│  ├─ release.js         # 版本发布：文件替换/追加
+│  └─ tools.js           # 常用工具：常用网站卡片、离线小工具（网络/证书/密钥/加解密/编码/速查）
+├─ vendor/               # 离线第三方库（ExcelJS / marked / DOMPurify / flatpickr / crypto-js / sm-crypto）
 ├─ data/
 │  ├─ data.json          # 数据文件（仓库里是空模板）
 │  ├─ files/             # 需求附件（按 项目/需求 分目录）
 │  └─ picture/           # 凭证截图
 ├─ desktop/              # Electron 桌面壳
 │  ├─ main.js            # 主进程：窗口、菜单、任务栏、备份调度
-│  ├─ server.js          # 本地静态服务 + /api/data 读写、导出保存
+│  ├─ server.js          # 本地静态服务 + /api/data 读写、导出保存、/api/tool/* 网络代理、/api/open-url 打开外部链接
 │  ├─ prepack.js         # 打包前把 Web 资源同步到 desktop/app
 │  ├─ backup/            # 百度网盘备份（授权、打包、上传、清理）
 │  └─ package.json       # electron-builder 配置
@@ -98,17 +119,17 @@ npm run dist       # 打包 Windows 便携版 exe（输出 desktop/dist/WorkLedg
 
 ## 数据存放与备份
 
-- 主数据：`data/data.json`（项目、需求、日报、问题、笔记、设置）
+- 主数据：`data/data.json`（项目、需求、日报、问题、笔记、设置、常用网站卡片与备注、已保存的 HTTP 请求）
 - 周报：`data/weekly.json`（与 data.json 一起同步）
 - 附件与截图：`data/files`、`data/picture`
 - 仓库里的 `data/data.json` 是**空模板**，只有默认设置（8 小时/天、默认上下班时间、年份列表）。跑起来之后它会写入你本地的数据，如果你要把自己的实例也提交到 Git，记得把 `.gitignore` 里 `data/data.json` 那两行的注释打开。
-- 桌面版默认读 exe 同目录的 `data`；没有时退回 `%APPDATA%\WorkLedger\data`（若检测到旧版本遗留的 `%APPDATA%` 数据目录，会直接沿用，不需要搬家）。
+- 桌面版默认读 exe 同目录的 `data`；没有时退回 `%APPDATA%\WorkLedger\data`。
 - 桌面版的云端备份只上传你自己的网盘，密钥存在 Windows 凭据管理器，不写进仓库。
 
 ## 技术栈
 
 - 前端：原生 HTML / CSS / JavaScript，无框架、无打包器，改完刷新即生效。
-- 第三方库（`vendor/`，全部离线内置）：ExcelJS（导出 xlsx）、marked + DOMPurify（笔记 Markdown）、flatpickr + monthSelect（日期/时间选择）。
+- 第三方库（`vendor/`，全部离线内置）：ExcelJS（导出 xlsx）、marked + DOMPurify（笔记 Markdown）、flatpickr + monthSelect（日期/时间选择）、crypto-js（MD5 / SHA / DES / 3DES / AES）、sm-crypto（SM2 / SM3 / SM4）。
 - 桌面：Electron 38 + electron-builder（便携版 exe），本地 `http` 服务只监听 `127.0.0.1`。
 - 存储：JSON 文件 + 本地目录，无数据库。
 

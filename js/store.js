@@ -545,6 +545,51 @@ window.Store = (function () {
       return x;
     }).filter(function (x) { return x.version && x.relPath; });
 
+    /* ---- 常用工具：HTTP 请求收藏（本地保存，下次打开直接载入） ---- */
+    d.httpRequests = Array.isArray(d.httpRequests) ? d.httpRequests : [];
+    var usedHrIds = {};
+    d.httpRequests = d.httpRequests.filter(function (x) { return x && typeof x === 'object'; }).map(function (x, i) {
+      if (!x.id || usedHrIds[x.id]) x.id = uid('hr');
+      usedHrIds[x.id] = true;
+      x.name = String(x.name == null ? '' : x.name).trim() || '未命名请求';
+      x.method = String(x.method || 'GET').toUpperCase();
+      x.url = String(x.url || '');
+      x.headers = String(x.headers || '');
+      x.body = String(x.body || '');
+      x.verify = String(x.verify == null ? '1' : x.verify) === '0' ? '0' : '1';
+      x.ca = String(x.ca || '');
+      x.timeout = String(x.timeout || '10000');
+      x.redirect = String(x.redirect == null ? '1' : x.redirect) === '0' ? '0' : '1';
+      var s = (x.sig && typeof x.sig === 'object') ? x.sig : {};
+      x.sig = {
+        alg: String(s.alg || 'md5'),
+        name: String(s.name || 'Sign'),
+        enc: String(s.enc || 'hex'),
+        hash: String(s.hash || 'SHA-256'),
+        key: String(s.key || ''),
+        data: String(s.data || '')
+      };
+      x.sort = isFinite(+x.sort) ? +x.sort : (i + 1) * 10;
+      x.createdAt = x.createdAt || nowISO();
+      x.updatedAt = x.updatedAt || x.createdAt;
+      return x;
+    });
+
+    /* ---- 常用工具：常用网站卡片（点击用默认浏览器打开） ---- */
+    d.webCards = Array.isArray(d.webCards) ? d.webCards : [];
+    var usedWcIds = {};
+    d.webCards = d.webCards.filter(function (x) { return x && typeof x === 'object'; }).map(function (x, i) {
+      if (!x.id || usedWcIds[x.id]) x.id = uid('wc');
+      usedWcIds[x.id] = true;
+      x.name = String(x.name == null ? '' : x.name).trim() || '未命名网站';
+      x.url = String(x.url || '').trim();
+      x.note = String(x.note || '').trim();
+      x.sort = isFinite(+x.sort) ? +x.sort : (i + 1) * 10;
+      x.createdAt = x.createdAt || nowISO();
+      x.updatedAt = x.updatedAt || x.createdAt;
+      return x;
+    }).filter(function (x) { return !!x.url; });
+
     /* 数据结构版本：9 = 年度维护需求改为不做评估、整天进行中、按专项归类 */
     d.version = 9;
     return d;

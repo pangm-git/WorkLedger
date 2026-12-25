@@ -4,6 +4,8 @@
 'use strict';
 
 const http = require('http');
+const https = require('https');
+const net = require('net');
 const fs = require('fs');
 const path = require('path');
 const os = require('os');
@@ -136,6 +138,161 @@ function decodeUpload(data) {
   return Buffer.from(idx >= 0 ? s.slice(idx + 1) : s, 'base64');
 }
 
+/* ---------- 常用工具：TCP 直连探测 ---------- */
+function tcpProbe(host, port, payload, timeout, idle) {
+  return new Promise(resolve => {
+    const started = Date.now();
+    const chunks = [];
+    let done = false, closed = false, idleTimer = null;
+    const socket = new net.Socket();
+    const finish = err => {
+      if (done) return;
+      done = true;
+      clearTimeout(connTimer);
+      if (idleTimer) clearTimeout(idleTimer);
+      try { socket.destroy(); } catch (e) { }
+      const data = Buffer.concat(chunks);
+      resolve({
+        elapsed: Date.now() - started,
+        sentBytes: payload.length,
+        recvBytes: data.length,
+        hex: data.toString('hex'),
+        text: data.toString('utf8'),
+        closed: closed,
+        error: err ? String(err.message || err) : ''
+      });
+    };
+    const connTimer = setTimeout(() => finish(new Error('超时（' + timeout + ' ms）')), timeout);
+    socket.setNoDelay(true);
+    socket.on('connect', () => {
+      if (payload.length) socket.write(payload);
+      idleTimer = setTimeout(() => finish(null), idle);
+    });
+    socket.on('data', d => {
+      chunks.push(d);
+      if (idleTimer) clearTimeout(idleTimer);
+      idleTimer = setTimeout(() => finish(null), idle);
+    });
+    socket.on('end', () => { closed = true; finish(null); });
+    socket.on('close', () => { closed = true; finish(null); });
+    socket.on('error', e => finish(e));
+    socket.connect(port, host);
+  });
+}
+
+/* ---------- 常用工具：HTTP / HTTPS 代理探测 ---------- */
+function httpProbe(opts) {
+  const started = Date.now();
+  const timeout = Math.min(Math.max(Number(opts.timeout) || 10000, 500), 60000);
+  const follow = opts.follow !== false && opts.follow !== '0';
+  const verify = opts.verify === true || opts.verify === '1' || opts.verify === 1;
+  const caPem = typeof opts.ca === 'string' ? opts.ca.trim() : '';
+  const baseHeaders = {};
+  Object.keys(opts.headers || {}).forEach(k => { baseHeaders[k] = String(opts.headers[k]); });
+
+  function once(rawUrl, method, headers, body, depth, done) {
+    let url;
+    try { url = new URL(rawUrl); } catch (e) { return done({ error: 'URL 格式不正确：' + rawUrl }); }
+    if (!/^https?:$/.test(url.protocol)) return done({ error: '仅支持 http / https 协议' });
+    const lib = url.protocol === 'https:' ? https : http;
+    const reqHeaders = Object.assign({}, headers);
+    if (body && !Object.keys(reqHeaders).some(k => k.toLowerCase() === 'content-length')) {
+      reqHeaders['Content-Length'] = Buffer.byteLength(body);
+    }
+    const reqOpts = { method: method, headers: reqHeaders, timeout: timeout };
+    if (url.protocol === 'https:') {
+      reqOpts.rejectUnauthorized = !!verify;
+      if (caPem) reqOpts.ca = caPem;
+      if (!verify) reqOpts.rejectUnauthorized = false;
+    }
+    let tlsInfo = null;
+    const req = lib.request(url, reqOpts, resp => {
+      if (url.protocol === 'https:') {
+        try {
+          const sock = resp.socket || {};
+          const info = tlsInfo || {};
+          if (!info.protocol && sock.getProtocol) info.protocol = sock.getProtocol();
+          if (!info.cipher && sock.getCipher) info.cipher = (sock.getCipher() || {}).name || '';
+          tlsInfo = info;
+        } catch (e) { }
+      }
+      const chunks = [];
+      resp.on('data', c => chunks.push(c));
+      resp.on('end', () => {
+        const status = resp.statusCode || 0;
+        const loc = resp.headers.location;
+        if (follow && loc && status >= 300 && status < 400 && depth < 5) {
+          const nextUrl = new URL(loc, url).toString();
+          const keepMethod = !(status === 303 || ((status === 301 || status === 302) && method === 'POST'));
+          return once(nextUrl, keepMethod ? method : 'GET', keepMethod ? headers : {}, keepMethod ? body : '', depth + 1, done);
+        }
+        const buf = Buffer.concat(chunks);
+        const out = {
+          status: status,
+          statusText: resp.statusMessage || '',
+          headers: resp.headers,
+          body: buf.toString('utf8').slice(0, 300000),
+          size: buf.length,
+          elapsed: Date.now() - started,
+          finalUrl: url.toString()
+        };
+        if (url.protocol === 'https:') {
+          out.tls = tlsInfo || { protocol: '', cipher: '' };
+        }
+        done(out);
+      });
+    });
+    req.on('timeout', () => { req.destroy(new Error('请求超时（' + timeout + ' ms）')); });
+    req.on('error', e => {
+      const code = (e && (e.code || '')) || '';
+      const certErr = /CERT|UNABLE_TO_VERIFY|SELF_SIGNED|ERR_TLS/i.test(code + ' ' + ((e && e.message) || ''));
+      const msg = certErr
+        ? 'SSL 证书校验未通过：' + ((e && e.message) || code) + '（如需自签/私有 CA，请选择「忽略证书错误」或在下方粘贴 CA 证书）'
+        : ((e && e.message) || '请求失败');
+      done({ error: msg });
+    });
+    if (url.protocol === 'https:') {
+      req.on('socket', sock => {
+        sock.on('secureConnect', () => {
+          try {
+            const info = tlsInfo || {};
+            if (sock.getProtocol) info.protocol = sock.getProtocol();
+            if (sock.getCipher) info.cipher = (sock.getCipher() || {}).name || '';
+            const cert = sock.getPeerCertificate ? sock.getPeerCertificate(true) : null;
+            if (cert && cert.subject) {
+              const cn = o => (o ? (o.CN || o.O || '') : '');
+              info.cert = {
+                subject: cn(cert.subject),
+                issuer: cn(cert.issuer),
+                validFrom: cert.valid_from || '',
+                validTo: cert.valid_to || '',
+                serial: cert.serialNumber || '',
+                fingerprint: cert.fingerprint256 || cert.fingerprint || ''
+              };
+              const chain = [];
+              let node = cert;
+              for (let i = 0; node && node.subject && i < 8; i++) {
+                chain.push(node.subject.CN || node.subject.O || '(unknown)');
+                if (!node.issuerCertificate || node.issuerCertificate === node) break;
+                node = node.issuerCertificate;
+              }
+              info.chain = chain;
+            }
+            tlsInfo = info;
+          } catch (e) { }
+        });
+      });
+    }
+    if (body) req.write(body);
+    req.end();
+  }
+
+  return new Promise(resolve => {
+    const method = String(opts.method || 'GET').toUpperCase();
+    once(String(opts.url || '').trim(), method, baseHeaders, String(opts.body || ''), 0, resolve);
+  });
+}
+
 function readBody(req, limitBytes) {
   return new Promise((resolve, reject) => {
     let size = 0;
@@ -175,6 +332,7 @@ function startServer(opts) {
   const onSaveFile = opts.onSaveFile || (async () => '');
   const onPickRoot = opts.onPickRoot || (async () => '');
   const onOpenPath = opts.onOpenPath || (() => { });
+  const onOpenUrl = opts.onOpenUrl || (() => '');
   const version = opts.version || '1.0.0';
   const backup = opts.backup || null;
   const dataFile = path.join(dataDir, 'data.json');
@@ -333,6 +491,17 @@ function startServer(opts) {
         const err = await onOpenPath(target);
         if (err) return send(res, 500, JSON.stringify({ error: String(err) }));
         return send(res, 200, JSON.stringify({ ok: true, path: target }));
+      }
+      /* 用系统默认浏览器打开链接（仅 http / https） */
+      if (pathname === '/api/open-url' && req.method === 'POST') {
+        const buf = await readBody(req, 64 * 1024);
+        let body = {};
+        try { body = JSON.parse(buf.toString('utf8') || '{}'); } catch (e) { body = {}; }
+        const url = String(body.url || '').trim();
+        if (!/^https?:\/\/[^\s]+$/i.test(url)) return send(res, 400, JSON.stringify({ error: '只支持 http / https 链接' }));
+        const err = await onOpenUrl(url);
+        if (err) return send(res, 500, JSON.stringify({ error: String(err) }));
+        return send(res, 200, JSON.stringify({ ok: true, url: url }));
       }
       /* ---------- 版本发布：本地发布包 ---------- */
       if (pathname === '/api/release/config' && req.method === 'GET') {
@@ -543,6 +712,32 @@ function startServer(opts) {
       }
 
       if (pathname === '/api/health') return send(res, 200, JSON.stringify({ ok: true }));
+
+      /* ---------- 常用工具：TCP 直连 ---------- */
+      if (pathname === '/api/tool/tcp' && req.method === 'POST') {
+        const buf = await readBody(req, 1024 * 1024);
+        let body = {};
+        try { body = JSON.parse(buf.toString('utf8') || '{}'); } catch (e) { return send(res, 400, JSON.stringify({ error: '请求格式不正确' })); }
+        const host = String(body.host || '').trim();
+        const port = Number(body.port) || 0;
+        if (!host) return send(res, 400, JSON.stringify({ error: '请填写主机或 IP' }));
+        if (!port) return send(res, 400, JSON.stringify({ error: '请填写端口' }));
+        let payload = Buffer.alloc(0);
+        try { payload = Buffer.from(String(body.dataHex || ''), 'hex'); } catch (e) { payload = Buffer.alloc(0); }
+        const result = await tcpProbe(host, port, payload,
+          Math.min(Math.max(Number(body.timeout) || 3000, 200), 30000),
+          Math.min(Math.max(Number(body.idle) || 600, 100), 10000));
+        return send(res, 200, JSON.stringify(result));
+      }
+
+      /* ---------- 常用工具：HTTP / HTTPS 代理 ---------- */
+      if (pathname === '/api/tool/http' && req.method === 'POST') {
+        const buf = await readBody(req, 4 * 1024 * 1024);
+        let body = {};
+        try { body = JSON.parse(buf.toString('utf8') || '{}'); } catch (e) { return send(res, 400, JSON.stringify({ error: '请求格式不正确' })); }
+        const result = await httpProbe(body);
+        return send(res, 200, JSON.stringify(result));
+      }
 
       /* ---------- 百度网盘备份 ---------- */
       if (pathname === '/api/backup/status') {

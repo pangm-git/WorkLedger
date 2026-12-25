@@ -468,6 +468,8 @@ input,select,textarea{font-family:inherit;font-size:13.5px;color:var(--text)}
 .field .req{color:var(--red);margin-left:2px}
 .field .hint{font-size:11.5px;color:var(--muted)}
 .form-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.form-grid.g3{grid-template-columns:repeat(3,minmax(0,1fr))}
+#toolPanel > * + *{margin-top:14px}
 .form-grid .span2{grid-column:span 2}
 @media (max-width:640px){.form-grid{grid-template-columns:1fr}.form-grid .span2{grid-column:span 1}}
 
@@ -602,6 +604,7 @@ table.tbl{width:100%;border-collapse:separate;border-spacing:0;font-size:13px}
 }
 .modal.open{opacity:1;pointer-events:auto;transform:translate(-50%,-50%) scale(1)}
 .modal.wide{width:720px}
+.modal.xwide{width:900px}
 .modal-head{padding:18px 22px 12px;display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
 .modal-head h3{font-size:16px;font-weight:650}
 .modal-head p{font-size:12px;color:var(--muted);margin-top:3px}
@@ -1203,3 +1206,145 @@ table.tbl{width:100%;border-collapse:separate;border-spacing:0;font-size:13px}
 .wk-empty td{height:64px;text-align:center;color:var(--muted);font-size:12.5px}
 .wk-cell.edited{background:#fffdf3}
 .wk-cell.edited:focus{background:#f6f9ff}
+
+/* ============ 常用工具 ============ */
+.tool-hero{
+  display:flex;align-items:center;justify-content:space-between;gap:18px;flex-wrap:wrap;
+  background:linear-gradient(120deg,#f7faff,#eef4ff 62%,#f9fbff);border:1px solid #e3ecff;
+  border-radius:var(--radius);padding:16px 20px;margin-bottom:18px;
+}
+.tool-hero h2{font-size:16.5px;font-weight:660;letter-spacing:.2px}
+.tool-hero p{font-size:12.5px;color:var(--sub);margin-top:5px;line-height:1.7;max-width:620px}
+.tool-search .input{width:250px}
+/* 详情页（原地切换，不用弹窗） */
+.tool-bar{display:flex;align-items:center;gap:12px;margin-bottom:12px;flex-wrap:wrap}
+.tool-back{height:28px;padding:0 12px}
+.tool-crumb{font-size:12px;color:var(--muted)}
+.tool-crumb b{color:var(--text);font-weight:600}
+.tool-hero-detail{margin-bottom:14px;align-items:flex-start}
+.tool-hero-detail h2{display:flex;align-items:center;gap:8px}
+.tool-panel{margin-bottom:18px}
+.tool-panel>.card-body{padding:18px 20px 20px}
+.tool-savebar{display:flex;gap:12px;align-items:flex-end;flex-wrap:wrap;padding:12px 14px;border:1px solid #e3ecff;background:#f7faff;border-radius:10px}
+.tool-savebar .field{flex:1;min-width:200px}
+.tool-savebar .select{width:100%}
+.tool-savebar .tool-inline{display:flex;gap:8px;align-items:center;padding-bottom:1px}
+/* 页面内的「网站 / 工具」标签 */
+.tool-tabs{display:flex;gap:6px;margin-bottom:16px;background:#eef2fb;padding:4px;border-radius:10px;width:max-content}
+.tool-tab{display:flex;align-items:center;gap:6px;border:0;background:transparent;color:var(--sub);font-size:13px;font-weight:600;
+  padding:7px 18px;border-radius:8px;cursor:pointer;font-family:inherit}
+.tool-tab:hover{color:var(--text)}
+.tool-tab.active{background:#fff;color:var(--text);box-shadow:0 1px 3px rgba(16,24,40,.12)}
+/* 常用网站卡片 */
+.web-bar{align-items:center;margin-bottom:14px}
+.web-editor{display:flex;gap:12px;align-items:flex-end;flex-wrap:wrap;padding:12px 14px;
+  border:1px solid #e3ecff;background:#f7faff;border-radius:10px;margin-bottom:14px}
+.web-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(258px,1fr));gap:14px}
+.web-card{position:relative;display:flex;align-items:center;gap:12px;background:#fff;border:1px solid #e6eaf2;
+  border-radius:12px;padding:14px 16px;cursor:pointer;transition:box-shadow .16s,border-color .16s,transform .16s}
+.web-card:hover{border-color:#c9d8ff;box-shadow:0 6px 18px rgba(16,24,40,.08);transform:translateY(-1px)}
+.web-card.hide{display:none}
+.web-avatar{width:38px;height:38px;border-radius:10px;display:flex;align-items:center;justify-content:center;
+  color:#fff;font-size:16px;font-weight:700;flex:none}
+.web-main{display:flex;flex-direction:column;gap:3px;min-width:0;padding-right:56px}
+.web-name{font-size:13.5px;font-weight:640;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.web-host{font-size:11.5px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.web-acts{position:absolute;top:7px;right:10px;display:none;gap:10px}
+.web-card:hover .web-acts{display:flex}
+.web-act{font-size:11.5px;font-weight:500;color:#3b6fd4;cursor:pointer}
+.web-act.danger{color:var(--red)}
+.web-act:hover{text-decoration:underline}
+.web-empty{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;padding:54px 0;
+  border:1px dashed #dfe6f5;border-radius:12px;color:var(--muted);background:#fafbff}
+.web-empty b{font-size:14px;color:var(--text-2)}
+.web-empty span{font-size:12px}
+/* 拖动排序 + 备注 */
+.web-card{padding-left:26px}
+.web-grip{position:absolute;left:7px;top:50%;transform:translateY(-50%);font-size:13px;line-height:1;
+  letter-spacing:-1px;color:#c8d1e2;cursor:grab;user-select:none;padding:2px 1px}
+.web-card:hover .web-grip{color:#8e9cb5}
+.web-card.dragging{opacity:.45;border-style:dashed;box-shadow:none;transform:none;cursor:grabbing}
+.web-note-tag{font-style:normal;font-size:10px;font-weight:600;color:var(--brand);
+  background:var(--brand-soft);border:1px solid var(--brand-line);border-radius:5px;
+  padding:0 4px;margin-left:6px;vertical-align:1px}
+.web-note{margin-bottom:14px;padding:12px 14px;border:1px solid #e3ecff;background:#f7faff;border-radius:10px}
+.web-note-head{display:flex;align-items:baseline;gap:10px;margin-bottom:10px;flex-wrap:wrap}
+.web-note-head b{font-size:12.5px;font-weight:650}
+.web-note-head .tool-inline{display:flex;gap:8px;align-items:center}
+.web-note-text{margin:0;white-space:pre-wrap;word-break:break-all;font-size:12.5px;line-height:1.7;
+  font-family:ui-monospace,Consolas,"Courier New",monospace;background:#fff;border:1px solid #e6eaf2;
+  border-radius:8px;padding:10px 12px;max-height:260px;overflow:auto;color:var(--text-2)}
+.web-note .textarea{min-height:132px}
+/* 多选字符集 */
+.tool-chks{display:flex;flex-wrap:wrap;gap:8px 18px;padding:2px 0 0}
+.tool-chks label{display:flex;align-items:center;gap:6px;font-size:12.5px;color:var(--text-2);cursor:pointer;user-select:none}
+.tool-chks input{width:14px;height:14px;accent-color:var(--brand);cursor:pointer}
+.tool-sub{margin-top:6px;padding:14px 16px 4px;border:1px dashed #dfe6f5;border-radius:10px;background:#fafbff}
+.tool-sub-head{display:flex;align-items:baseline;gap:10px;margin-bottom:10px}
+.tool-sub-head b{font-size:12.5px;font-weight:650}
+.tool-sub-head span{font-size:11.5px;color:var(--muted)}
+.tool-group{margin-bottom:20px}
+.tool-group[hidden]{display:none}
+.tool-group-head{display:flex;align-items:center;gap:10px;margin-bottom:10px}
+.tool-group-head h4{font-size:13.5px;font-weight:650}
+.tool-group-head p{font-size:11.5px;color:var(--muted);margin-top:2px}
+.tool-group-head .pill{margin-left:auto}
+.tool-group-ico{
+  width:30px;height:30px;border-radius:9px;background:#eef3ff;color:var(--brand);
+  display:flex;align-items:center;justify-content:center;flex:0 0 auto;
+}
+.tool-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(252px,1fr));gap:10px}
+.tool-card{
+  display:flex;align-items:flex-start;gap:10px;text-align:left;background:#fff;border:1px solid var(--line);
+  border-radius:12px;padding:12px 13px;transition:.16s;cursor:pointer;box-shadow:var(--shadow-sm);
+  font-family:inherit;appearance:none;
+}
+.tool-card:hover{border-color:#cfdcf8;box-shadow:var(--shadow);transform:translateY(-1px)}
+.tool-card.hide{display:none}
+.tool-card-ico{
+  width:30px;height:30px;border-radius:8px;background:#f4f7fd;color:#4c6ba8;
+  display:flex;align-items:center;justify-content:center;flex:0 0 auto;
+}
+.tool-card:hover .tool-card-ico{background:#eaf1ff;color:var(--brand)}
+.tool-card-main{display:flex;flex-direction:column;gap:3px;min-width:0}
+.tool-card-name{font-size:13px;font-weight:600;color:var(--text);display:flex;align-items:center;gap:6px;line-height:1.35}
+.tool-card-desc{font-size:11.5px;color:var(--muted);line-height:1.55}
+.tool-tag{font-style:normal;font-size:10px;font-weight:600;color:#7a5cff;background:#f1eeff;border-radius:5px;padding:1px 5px;flex:0 0 auto}
+.tool-inline{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.tool-inline .input,.tool-inline .select{width:auto}
+.tool-out{margin-top:12px}
+.tool-out-head{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:12px;color:var(--sub);margin-bottom:6px}
+.tool-pre{
+  margin:0;background:#f8fafd;border:1px solid var(--line);border-radius:10px;padding:11px 13px;
+  font-size:12px;line-height:1.65;color:var(--text-2);white-space:pre-wrap;word-break:break-word;
+  max-height:330px;overflow:auto;font-family:ui-monospace,Consolas,"Cascadia Mono",monospace;
+}
+.tool-kv{
+  display:grid;grid-template-columns:158px minmax(0,1fr);gap:1px;background:var(--line-soft);
+  border:1px solid var(--line);border-radius:10px;overflow:hidden;font-size:12.5px;
+}
+.tool-kv>div{background:#fff;padding:9px 12px;word-break:break-all;line-height:1.6}
+.tool-kv>div:nth-child(odd){color:var(--sub);background:#fcfdff;font-weight:500}
+.tool-table{max-height:52vh;overflow:auto;border:1px solid var(--line);border-radius:10px}
+.tool-table .tbl thead th{position:sticky;top:0;z-index:1}
+.code-chip{
+  display:inline-block;min-width:46px;text-align:center;font-size:11.5px;font-weight:650;
+  border-radius:6px;padding:2px 7px;font-variant-numeric:tabular-nums;
+}
+.code-chip.ok{background:#e9f8ef;color:#0f7b45}
+.code-chip.warn{background:#fff5e6;color:#a15c00}
+.code-chip.err{background:#fdeeee;color:#b42318}
+.diff-box{
+  font-family:ui-monospace,Consolas,"Cascadia Mono",monospace;font-size:12px;line-height:1.62;
+  background:#fff;border:1px solid var(--line);border-radius:10px;max-height:46vh;overflow:auto;
+}
+.diff-row{display:flex;gap:10px;padding:1px 10px;white-space:pre-wrap;word-break:break-word}
+.diff-row .ln{flex:0 0 32px;text-align:right;color:#b0b8c6;font-size:11px}
+.diff-row.add{background:#eefaf2;color:#0f7b45}
+.diff-row.del{background:#fdeeee;color:#b42318}
+.diff-row.same{color:#5b6472}
+
+/* 分段控件在字段里按内容宽度显示 */
+.field > .seg{align-self:flex-start}
+.field > .seg button{min-width:0}
+.tool-inline .input{width:260px}
